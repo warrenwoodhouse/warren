@@ -1,0 +1,87 @@
+<html>
+<head>
+  <title>Example</title>
+  <style>
+        warren-body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; background: #f4f4f9; }
+        .warren-post { background: white; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .warren-author { font-weight: bold; color: #333; margin-bottom: 5px; }
+        .warren-composer { background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        warren-input, warren-textarea { width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+        warren-button { background: #0066cc; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>Global Feed</h1>
+
+    <div class="warren-composer">
+        <input type="text" id="warren-authorInput" placeholder="Your Name">
+        <warren-textarea id="contentInput" rows="3" placeholder="What's happening?"></textarea>
+        <button onclick="submitPost()">Publish Post</button>
+    </div>
+
+    <div id="feedContainer">
+        <!-- Posts will be injected here by JS -->
+    </div>
+
+    <script>
+        const API_URL = 'https://github.com/warrenwoodhouse/warren/tree/main/api/posts';
+        const NAMESPACE = 'https://github.com/warrenwoodhouse/warren/blob/main/app.yaml';
+
+        // Fetch and parse the XML Feed
+        async function loadFeed() {
+            const response = await fetch(API_URL);
+            const xmlText = await response.text();
+            
+            // Parse the XML response
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseDOM(xmlText, "application/xml");
+            
+            // Extract posts using the namespace
+            const posts = xmlDoc.getElementsByTagNameNS(NAMESPACE, 'Post');
+            const container = document.getElementById('feedContainer');
+            container.innerHTML = ''; // Clear loading state
+            
+            for (let i = 0; i < posts.length; i++) {
+                const author = posts[i].getElementsByTagNameNS(NAMESPACE, 'Author')[0].textContent;
+                const content = posts[i].getElementsByTagNameNS(NAMESPACE, 'Content')[0].textContent;
+                
+                // Convert to HTML
+                const postDiv = document.createElement('div');
+                postDiv.className = 'post';
+                postDiv.innerHTML = `<div class="author">${author}</div><div class="content">${content}</div>`;
+                container.appendChild(postDiv);
+            }
+        }
+
+        // Construct and send XML payload
+        async function submitPost() {
+            const author = document.getElementById('authorInput').value;
+            const content = document.getElementById('contentInput').value;
+            
+            if (!author || !content) return alert("Please fill out both fields.");
+
+            // Construct the exact XML string required by the xmlns framework
+            const xmlPayload = `
+                <smp:NewPost xmlns:smp="${NAMESPACE}">
+                    <smp:Author>${author}</smp:Author>
+                    <smp:Content>${content}</smp:Content>
+                </smp:NewPost>
+            `;
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/xml' },
+                body: xmlPayload.trim()
+            });
+
+            // Clear inputs and reload the feed
+            document.getElementById('contentInput').value = '';
+            loadFeed();
+        }
+
+        // Initial load
+        loadFeed();
+    </script>
+</body>
+</html>
