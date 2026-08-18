@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: XML Social Network API
+  description: An API for managing social posts using a strict XML namespace framework.
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+paths:
+  /:
+    get:
+      summary: Get the index page
+      description: Returns the static index.html file.
+      responses:
+        '200':
+          description: Successfully returned the static page
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/posts:
+    get:
+      summary: Retrieve all posts
+      description: Returns an XML feed containing all social posts from the in-memory database.
+      responses:
+        '200':
+          description: A successfully generated XML Feed of posts
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Feed'
+                
+    post:
+      summary: Create a new post
+      description: Parses an incoming XML payload and adds a new post to the database.
+      requestBody:
+        description: XML payload containing the post's Author and Content
+        required: true
+        content:
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Post'
+      responses:
+        '201':
+          description: Post successfully created
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+              example: '<smp:Status xmlns:smp="http://api.social.local/schema">201 Created</smp:Status>'
+        '400':
+          description: Invalid XML Format provided in request payload
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example: '<smp:Error xmlns:smp="http://api.social.local/schema">Invalid XML Format</smp:Error>'
+
+components:
+  schemas:
+    Post:
+      type: object
+      required:
+        - Author
+        - Content
+      xml:
+        name: Post
+        namespace: http://api.social.local/schema
+        prefix: smp
+      properties:
+        Author:
+          type: string
+          example: "System"
+          xml:
+            namespace: http://api.social.local/schema
+            prefix: smp
+        Content:
+          type: string
+          example: "Welcome to the XML Social Network!"
+          xml:
+            namespace: http://api.social.local/schema
+            prefix: smp
+
+    Feed:
+      type: object
+      xml:
+        name: Feed
+        namespace: http://api.social.local/schema
+        prefix: smp
+      properties:
+        Post:
+          type: array
+          xml:
+            wrapped: false
+          items:
+            $ref: '#/components/schemas/Post'
+
+    StatusResponse:
+      type: string
+      example: "201 Created"
+      xml:
+        name: Status
+        namespace: http://api.social.local/schema
+        prefix: smp
+
+    ErrorResponse:
+      type: string
+      example: "Invalid XML Format"
+      xml:
+        name: Error
+        namespace: http://api.social.local/schema
+        prefix: smp
